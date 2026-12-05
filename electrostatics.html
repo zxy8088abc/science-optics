@@ -1,32 +1,126 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>宇哥資優自然｜靜電實驗室</title><style>
-*{box-sizing:border-box}body{margin:0;background:#edf4fa;color:#18334e;font:16px/1.6 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:14px}header,section{border-radius:14px;padding:16px;margin-bottom:12px;background:white}header{background:#143d60;color:white}header a{color:#c7e6ff}h1,h2,p{margin:5px 0 12px}h1{font-size:clamp(24px,4vw,34px)}button,select{font:inherit;padding:9px;border:1px solid #9bb5c9;border-radius:8px;background:white;color:#18334e;cursor:pointer}button.active,button.primary{background:#17628a;color:white}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}svg{width:100%;display:block;background:#f3f8fc;border-radius:12px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stats div{background:#edf5fb;padding:12px;border-radius:9px}.stats strong{display:block;font-size:24px}.note{background:#e8f3fa;padding:12px;border-radius:8px}small{color:#526b7e}input{accent-color:#17628a} @media(max-width:500px){main{padding:8px}section{padding:10px}}
-</style><main><header>宇哥資優自然 · 國三理化<h1>靜電與起電方式互動實驗室</h1><a href="./">返回理化教學首頁</a></header><section><div class="row" id="tabs"></div><div class="row" style="margin:12px 0"><label id="signLabel">帶電物體 A <select id="sign"><option value="-1">帶負電</option><option value="1">帶正電</option></select></label><label id="materialLabel">物體 B <select id="material"><option value="metal">金屬球（導體）</option><option value="plastic">塑膠球（絕緣體）</option></select></label><label>動畫速度 <select id="speed"><option value="1">慢速</option><option value="2">一般</option><option value=".5">超慢</option></select></label></div><h2 id="stage"></h2><svg id="scene" viewBox="0 0 800 410" role="img" aria-label="兩物體電荷分布與電子移動動畫"></svg><div class="row" style="margin:10px 0"><button id="next" class="primary">下一步</button><button id="auto">連續播放</button><button id="reset">重新實驗</button><button id="pause">暫停／繼續</button></div><p id="explain" class="note"></p><div class="stats"><div>物體 A 淨電荷<strong id="qa"></strong></div><div>物體 B 淨電荷<strong id="qb"></strong></div></div><p id="earth"></p><small>紅色＋：固定的正電荷示意；藍色－：電子。紫色箭頭：電子移動方向。符號數量為教學模型，不代表實際電子數量。</small></section><section><h2>觀念比較</h2><p>導體：電子能在物體內較自由移動。絕緣體：電子不易長距離移動，但仍可發生局部極化或表面電荷轉移。</p><p>摩擦起電：兩物體原本中性，摩擦後帶等量異種電荷。接觸起電：本實驗使用相同大小的金屬球，接觸後分配電荷。靜電感應：不接觸，導體內電子重新分布，淨電荷不變。感應起電：靠近、接地、先移除接地、再移開帶電棒。</p><p>一般固體靜電實驗中，移動的是電子，不是原子核中的質子。</p></section></main><script>
-const $=id=>document.getElementById(id),names=['摩擦起電','靜電感應','感應起電','接觸起電'];let mode=0,step=0,p=1,playing=false,paused=false,auto=false,last=0,wait=0;
-const stages=[['初始：兩物體中性','摩擦：電子轉移','分開：帶異種電荷'],['初始：帶電棒與中性物體','靠近：電荷重新分布','移開：恢復原分布'],['初始：帶電棒與中性金屬球','靠近：靜電感應','接地：電子進出金屬球','先移除接地線','再移開帶電棒'],['初始：帶電金屬球與中性金屬球','接觸：電子轉移','分開：兩球帶同種電荷']];
-function reset(){step=0;p=1;playing=auto=paused=false;wait=0;draw()}
-function choose(i){mode=i;$('materialLabel').hidden=i!==1;$('signLabel').hidden=i===0;document.querySelectorAll('#tabs button').forEach((b,j)=>b.classList.toggle('active',i===j));reset()}
-$('tabs').innerHTML=names.map((n,i)=>'<button data-i="'+i+'">'+n+'</button>').join('');document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>choose(+b.dataset.i));$('sign').onchange=$('material').onchange=reset;
-function next(){if(playing||step>=stages[mode].length-1)return;step++;p=0;playing=true;paused=false;wait=0;draw()}
-$('next').onclick=()=>{auto=false;next()};$('auto').onclick=()=>{if(step===stages[mode].length-1)reset();auto=true;paused=false;next()};$('reset').onclick=reset;$('pause').onclick=()=>{paused=!paused;draw()};
-function draw(){const sign=+$('sign').value,ins=mode===1&&$('material').value==='plastic',fr=mode===0,contact=mode===3,ind=mode===2,near=step===1?p:step===0?0:(mode===1&&step===2||ind&&step===4||contact&&step===2||fr&&step===2)?1-p:1;
-let ax=190+near*(contact?95:fr?90:55),bx=550-near*(contact?65:fr?65:0);if(fr&&step===1)ax+=Math.sin(p*8*Math.PI)*2;
-let qa=fr?-(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4):contact?sign*(8-(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4)):sign*4;
-let qb=fr?-qa:contact?sign*(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4):ind?-sign*(step<2?0:step===2?4*p:4):0;
-let pol=(mode===1||ind)?(step===1?p:step===0?0:mode===1&&step===2||ind&&step===4?1-p:1):0;
-let s='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#803bb2"/></marker></defs>';
-const txt=(x,y,t,c='#18334e',size=19)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-size="'+size+'">'+t+'</text>';
-const dot=(x,y,positive)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(positive?'#ffe2e5':'#dceaff')+'" stroke="'+(positive?'#c73546':'#245eb7')+'"/>'+txt(x,y+5,positive?'+':'−',positive?'#b91c31':'#174fa8',17);
-const arrow=(x,y,X,Y)=>'<path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="#803bb2" stroke-width="3" fill="none" marker-end="url(#arr)"/>';
-function body(cx,label,type,q,isB){const metal=type==='導體',rod=!isB&&!contact,cy=190;s+=rod?'<rect x="'+(cx-105)+'" y="112" width="210" height="156" rx="26" fill="#f8e6c6" stroke="#a78049" stroke-width="2"/>':'<circle cx="'+cx+'" cy="190" r="100" fill="'+(metal?'#dce6ed':'#f8e6c6')+'" stroke="#7895ac" stroke-width="2"/>';s+=txt(cx,45,label)+txt(cx,73,type,metal?'#17628a':'#a26516',17);
-const n=12, electrons=n-Math.round(q);for(let j=0;j<n;j++){const col=j%4,row=Math.floor(j/4);s+=dot(cx-57+col*38,135+row*45,true)}
-for(let j=0;j<electrons;j++){const col=j%4,row=Math.floor(j/4),baseX=cx-43+col*29,baseY=154+row*30;let X=baseX;if(isB&&pol){if(ins)X+=-sign*pol*5;else X+=-sign*pol*(j%2?35:27)}if(isB&&!ins&&ind&&step>=2)X=baseX-sign*pol*18;X=Math.max(cx-78,Math.min(cx+78,X));s+=dot(X,Math.min(254,baseY),false)}
-s+=txt(cx,315,'淨電荷：'+(Math.round(q)>0?'+':'')+Math.round(q)+' 單位','#18334e',18)}
-body(ax,fr?'A 塑膠棒':contact?'A 金屬球':'A 帶電塑膠棒',contact?'導體':'絕緣體',qa,false);body(bx,fr?'B 毛皮':ins?'B 塑膠球':'B 金屬球',fr||ins?'絕緣體':'導體',qb,true);
-if((fr||contact)&&step===1&&p>.55){const right=contact&&sign<0,from=right?ax:bx,to=right?bx:ax;s+=arrow(from,95,to,95)+dot(from+(to-from)*Math.max(0,(p-.55)/.45),95,false)+txt((ax+bx)/2,89,'電子轉移','#803bb2',15)}
-if((mode===1||ind)&&step===1){const d=-sign;s+=arrow(bx-d*45,290,bx+d*45,290)+txt(bx,337,ins?'局部極化':'電子在物體內移動','#803bb2',15)}
-if(ind&&step===2){s+='<path d="M'+bx+' 290 V365 H720 V380 M700 380 H740 M707 387 H733 M714 394 H726" stroke="#526b7e" stroke-width="3" fill="none"/>';const out=sign<0;s+=arrow(out?bx+10:710,355,out?710:bx+10,355)+dot(out?bx+10+(700-bx)*p:710-(700-bx)*p,355,false)+txt(665,340,'接地線','#526b7e',15)}
-$('scene').innerHTML=s;$('stage').textContent=(step+1)+'／'+stages[mode].length+'　'+stages[mode][step];$('qa').textContent=(Math.round(qa)>0?'+':'')+Math.round(qa);$('qb').textContent=(Math.round(qb)>0?'+':'')+Math.round(qb);
-const msgs=[['兩物體的正負電荷總量相等。','電子由毛皮移至塑膠棒；正電荷不跨物體移動。','塑膠棒帶負電，毛皮帶正電，總淨電荷仍為零。'],['帶電棒靠近前，B 為中性。',ins?'絕緣體內的電荷只能局部極化，不像導體可長距離移動。':'異性相吸、同性相斥，電子重新分布，但沒有跨物體轉移。','移開帶電棒後，極化消失，B 仍為中性。'],['B 為中性導體。','帶電棒靠近，電子重新分布，B 淨電荷仍為零。',sign<0?'負電棒排斥電子，電子由 B 流向大地。':'正電棒吸引電子，電子由大地流入 B。','先斷開接地，保留 B 的淨電荷。','移開帶電棒，B 帶與 A 相反的電荷。'],['A 帶電，B 中性；兩球大小相同。',sign<0?'電子由 A 移向 B。':'電子由 B 移向 A。','兩球分開後帶同種電荷，總淨電荷守恆。']];
-$('explain').textContent=msgs[mode][step];$('earth').textContent=ind?'大地淨電荷變化（示意）：'+(Math.round(-qb)>0?'+':'')+Math.round(-qb)+' 單位；A、B 與大地合計守恆。':'兩物體淨電荷合計：'+Math.round(qa+qb)+' 單位。';$('next').disabled=playing||step===stages[mode].length-1;$('pause').textContent=paused?'繼續':'暫停'}
-function tick(now){const dt=Math.min(100,now-last||0);last=now;if(!paused){if(playing){p=Math.min(1,p+dt/4500*+$('speed').value);if(p===1){playing=false;wait=0}draw()}else if(auto&&step<stages[mode].length-1){wait+=dt;if(wait>1700)next()}}requestAnimationFrame(tick)}choose(0);requestAnimationFrame(tick);
-</script></html>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>宇哥資優自然｜靜電實驗室 2.0</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf4fa;color:#18334e;font:16px/1.6 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:14px}header,section{border-radius:14px;padding:16px;margin-bottom:12px;background:white}header{background:#143d60;color:white}header a{color:#c7e6ff}h1,h2,p{margin:5px 0 12px}h1{font-size:clamp(24px,4vw,34px)}button,select{font:inherit;padding:9px 13px;border:1px solid #9bb5c9;border-radius:8px;background:white;color:#18334e;cursor:pointer}button.active,button.primary{background:#17628a;color:white}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}svg{width:100%;min-width:640px;display:block;background:#f3f8fc;border-radius:12px}.scene{overflow-x:auto}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stats div{background:#edf5fb;padding:12px;border-radius:9px}.stats strong{display:block;font-size:clamp(17px,3vw,24px)}.note{background:#e8f3fa;padding:12px;border-radius:8px}small{color:#526b7e}progress{width:100%;height:12px;accent-color:#17628a}#steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#steps span{background:#edf4fa;padding:4px 8px;border-radius:6px;font-size:14px}#steps .selected{background:#17628a;color:white}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:10px 0} @media(max-width:500px){main{padding:8px}section{padding:10px}}
+</style></head><body><main><header>宇哥資優自然 · 國三理化<h1>靜電與起電方式互動實驗室 2.0</h1><a href="./">返回理化教學首頁</a></header><section><div class="row" id="tabs"></div><div class="row" style="margin:12px 0"><label id="signLabel">物體 A <select id="sign"><option value="-1">帶負電</option><option value="1">帶正電</option></select></label><label id="materialLabel">物體 B <select id="material"><option value="metal">金屬球（導體）</option><option value="plastic">塑膠球（絕緣體）</option></select></label><label>動畫速度 <select id="speed"><option value="1">慢速（轉移約 10 秒）</option><option value="2">一般</option><option value=".5">超慢（轉移約 20 秒）</option></select></label></div><div id="steps"></div><h2 id="stage"></h2><div class="legend"><span style="color:#c73546">⊕ 固定正電荷</span><span style="color:#245eb7">⊖ 電子／藍箭頭：電子移動</span><span style="color:#b45309">橘箭頭：傳統電流方向</span></div><div class="scene"><svg id="scene" viewBox="0 0 960 470" role="img" aria-label="兩物體電荷與電子移動動畫"></svg></div><progress id="progress" max="100" value="100"></progress><div class="row" style="margin:10px 0"><button id="prev">上一步</button><button id="next" class="primary">下一步</button><button id="auto">連續播放</button><button id="pause">暫停</button><button id="reset">重新實驗</button><button id="ground" class="primary" hidden>接上地線 → 進行感應起電</button></div><p id="explain" class="note"></p><div class="stats"><div>物體 A<strong id="qa"></strong><span id="ca"></span></div><div>物體 B<strong id="qb"></strong><span id="cb"></span></div></div><p id="earth"></p><small>每個符號代表一個教學用電荷單位；數量與畫面逐幀同步。移動中的電子以較大的藍色符號標示。導體中的正電荷示意固定的離子骨架；絕緣體中的局部偏移為簡化模型。接觸起電、接地的實際轉移量取決於幾何、電位及環境，這裡使用固定的示範數值；動畫刻意放慢，不代表實際電流速度。</small></section><section><h2>觀念比較</h2><p><b>靜電感應：</b>不接觸、不接地時，導體內電子重新分布，原中性物體的淨電荷仍為零。若要讓物體永久帶電，可接地進入感應起電。</p><p><b>感應起電：</b>帶電棒靠近 → 接地 → 先斷開接地 → 再移開帶電棒。電子只在金屬球與大地間轉移，不會跨越棒與球之間的空隙。</p><p><b>電流方向：</b>金屬中電子移動方向與傳統電流方向相反；電子停止淨轉移後沒有持續電流。摩擦起電不等於建立持續電流的電路。</p><p><b>導體與絕緣體：</b>導體中的電子能較自由移動；絕緣體中的電荷不易長距離移動，但仍可局部極化或在摩擦表面轉移。</p></section></main><script>(function electroApp(doc,raf,modelFactory){
+ const M=modelFactory(),$=id=>doc.getElementById(id),names=['摩擦起電','靜電感應','感應起電（接地法）','接觸起電'];let mode=0,step=0,p=1,playing=false,paused=false,auto=false,last=0,wait=0,model;
+ const fmt=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0',status=n=>n>0?'帶正電':n<0?'帶負電':'電中性';
+ function reset(){model=M.build(mode,+$('sign').value,mode===1&&$('material').value==='plastic');step=0;p=1;playing=paused=auto=false;wait=0;draw()}
+ function choose(i){mode=i;$('signLabel').hidden=i===0;$('materialLabel').hidden=i!==1;doc.querySelectorAll('#tabs button').forEach((b,j)=>b.classList.toggle('active',j===i));reset()}
+ $('tabs').innerHTML=names.map((n,i)=>'<button data-i="'+i+'">'+n+'</button>').join('');doc.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>choose(+b.dataset.i));$('sign').onchange=$('material').onchange=reset;
+ function next(){if(playing||step>=model.states.length-1)return;step++;p=0;playing=true;paused=false;wait=0;draw()}
+ $('next').onclick=()=>{auto=false;next()};$('prev').onclick=()=>{auto=playing=paused=false;step=Math.max(0,step-1);p=1;draw()};$('auto').onclick=()=>{if(step===model.states.length-1&&!playing)reset();auto=true;paused=false;if(!playing)next()};$('reset').onclick=reset;$('pause').onclick=()=>{paused=!paused;draw()};$('ground').onclick=()=>{choose(2);step=1;p=1;draw();next()};
+ function draw(){
+  const f=M.frame(model,step,p),{ax,bx,rub,qa,qb,counts,cur}=f,fr=mode===0,ct=mode===3,ind=mode===2,ins=model.ins;
+  let s='<defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#245eb7"/></marker><marker id="i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b45309"/></marker></defs>';
+  const txt=(x,y,t,c='#18334e',size=20,bold=false)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+c+'" '+(bold?'font-weight="700"':'')+'>'+t+'</text>';
+  const dot=(x,y,pos,active=false)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(active?11:8.5)+'" fill="'+(pos?'#ffe3e6':active?'#a9ceff':'#dbeafe')+'" stroke="'+(pos?'#c73546':'#245eb7')+'" stroke-width="'+(active?2.8:1.2)+'"/>'+txt(x,y+5,pos?'+':'−',pos?'#b91c31':'#174fa8',16,true);
+  const arrow=(x,y,X,Y,current=false)=>'<path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="'+(current?'#b45309':'#245eb7')+'" stroke-width="3.5" fill="none" marker-end="url(#'+(current?'i':'e')+')"/>';
+  function body(cx,cy,label,type,rect,q){
+   s+=rect?'<rect x="'+(cx-110)+'" y="'+(cy-100)+'" width="220" height="200" rx="13" fill="#f7e6c7" stroke="#a78049" stroke-width="2.5"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="110" fill="'+(type==='導體'?'#e2eaf0':'#f7e6c7')+'" stroke="'+(type==='導體'?'#7895ac':'#a78049')+'" stroke-width="2.5"/>';
+   s+=txt(cx,35,label,'#18334e',22,true)+txt(cx,63,type,type==='導體'?'#17628a':'#965a13',19,true);
+   for(const x of [-60,-20,20,60])for(const y of [-48,0,48])s+=dot(cx+x,cy+y,true);
+   s+=txt(cx,354,'淨電荷 '+fmt(q)+'｜'+status(q),q<0?'#245eb7':q>0?'#c73546':'#18334e',19,true);
+  }
+  body(ax,220+rub,fr?'A 塑膠棒':ct?'A 金屬球':'A 帶電塑膠棒',ct?'導體':'絕緣體',!ct,qa);
+  body(bx,220,fr?'B 毛皮':ins?'B 塑膠球':'B 金屬球',fr||ins?'絕緣體':'導體',fr,qb);
+  if(ind){
+   s+='<rect x="780" y="385" width="130" height="42" rx="8" fill="#e1e9df" stroke="#647b61"/>'+txt(845,453,'大地（追蹤電子）','#526b7e',16);
+   if(f.wire)s+='<path d="M'+(bx+110)+' 220 H870 V385" stroke="#526b7e" stroke-width="5" fill="none"/>'+txt(850,205,'接地線','#526b7e',16);
+   else s+=txt(845,373,step===3?'接地線已移除':'未接地','#526b7e',16);
+  }
+  for(const z of f.particles)s+=dot(z.x,z.y,false,z.active);
+  const transfer=cur.transfer.length>0,active=transfer&&p<1;
+  if(active&&(fr||ct)){
+   const right=cur.from==='A';s+=arrow(right?400:560,86,right?560:400,86)+txt(480,80,'電子 '+(right?'A → B':'B → A'),'#245eb7',16,true);
+   if(ct)s+=arrow(right?560:400,380,right?400:560,380,true)+txt(480,406,'傳統電流 '+(right?'B → A':'A → B'),'#b45309',17,true);
+  }else if(active&&ind){
+   const out=cur.from==='B';s+=arrow(840,out?245:355,840,out?355:245)+txt(812,295,'e⁻','#245eb7',18,true);
+   s+=arrow(910,out?355:245,910,out?245:355,true)+txt(932,295,'I','#b45309',18,true);
+   s+=txt(475,410,out?'電子：金屬球 → 大地｜電流：大地 → 金屬球':'電子：大地 → 金屬球｜電流：金屬球 → 大地','#18334e',17,true);
+  }else if((mode===1||ind)&&step===1&&p<1){
+   const right=model.sign<0;s+=arrow(bx+(right?-65:65),95,bx+(right?65:-65),95)+txt(bx,87,ins?'局部偏移':'電子重新分布','#245eb7',16,true);
+  }else if((mode===1&&step===2||ind&&step===4)&&p<1){
+   s+=txt(bx,95,'電子重新分布中','#245eb7',16,true);
+  }
+  if(transfer&&p===1)s+=txt(480,86,'電子轉移完成，已無持續電流','#526b7e',17,true);
+  if(mode===1)s+=txt(480,405,'未接地、未接觸：兩物體間沒有電子轉移','#526b7e',17,true);
+  $('scene').innerHTML=s;$('stage').textContent=(step+1)+'／'+model.states.length+'　'+cur.title;$('explain').textContent=cur.msg;
+  $('qa').textContent=fmt(qa)+'　'+status(qa);$('qb').textContent=fmt(qb)+'　'+status(qb);
+  $('ca').textContent='正電荷 12 個｜電子 '+counts.A+' 個';$('cb').textContent='正電荷 12 個｜電子 '+counts.B+' 個';
+  $('earth').textContent=ind?'大地淨電荷變化 '+fmt(f.qg)+'｜導線中移動電子 '+counts.W+' 個｜A＋B＋大地＋導線：'+fmt(f.total):'A＋B 淨電荷合計：'+fmt(f.total);
+  $('progress').value=p*100;$('next').disabled=playing||step===model.states.length-1;$('prev').disabled=step===0;$('pause').disabled=!playing&&!auto;$('pause').textContent=paused?'繼續':'暫停';$('ground').hidden=!(mode===1&&!ins&&step===1&&p===1);
+  $('steps').innerHTML=model.states.map((x,i)=>'<span class="'+(i===step?'selected':'')+'">'+(i+1)+'. '+x.title+'</span>').join('');
+ }
+ function tick(now){const dt=last?Math.min(80,now-last):0;last=now;if(!paused){if(playing){const dur=model.states[step].transfer.length?10000:3600;p=Math.min(1,p+dt/dur*+$('speed').value);if(p===1){playing=false;wait=0}draw()}else if(auto&&step<model.states.length-1){wait+=dt;if(wait>=1600)next()}else if(auto){auto=false;draw()}}raf(tick)}
+ choose(0);raf(tick);return {choose,next,draw};
+})(document,requestAnimationFrame,function electroModel(){
+ const range=(prefix,n,start=0)=>Array.from({length:n},(_,i)=>prefix+(i+start)), clamp=x=>Math.max(0,Math.min(1,x)), mix=(a,b,t)=>a+(b-a)*t;
+ const nearCenters=(mode,near)=>near?(mode===0?[370,590]:mode===3?[370,590]:[335,620]):[215,700];
+ function slots(n,polar=0,ins=false){
+   let xs,ys;
+   if(polar&&!ins){xs=polar>0?[0,25,50,75]:[-75,-50,-25,0];ys=n>12?[-70,-24,24,70]:n>8?[-68,-20,28]:[-64,24]}
+   else if(n>16){xs=[-78,-39,0,39,78];ys=[-65,-22,22,65]}
+   else if(n>12){xs=[-60,-20,20,60];ys=[-68,-20,28,70]}
+   else if(n===12){xs=[-60,-20,20,60];ys=[-68,-20,28]}
+   else if(n>4){xs=[-60,-20,20,60];ys=[-68,28]}
+   else {xs=[-60,-20,20,60];ys=[-20]}
+   const a=[];for(const x of xs)for(const y of ys)a.push([x+(ins?polar*6:0),y]);return a.slice(0,n);
+ }
+ function build(mode,sign,ins){
+  const fr=mode===0,st=mode===1,ind=mode===2,ct=mode===3;
+  let a=range('a',fr?12:ct?12-sign*8:12-sign*4),b=range('b',12),g=ind&&sign>0?range('g',4):[],initialG=g.length,states=[];
+  const add=(title,msg,near,pol=0,wire=false,transfer=[],from='',to='')=>states.push({title,msg,near,pol,wire,transfer,from,to,a:a.slice(),b:b.slice(),g:g.slice()});
+  add('實驗開始',fr?'A、B 都是電中性：各有 12 個正電荷與 12 個電子。':ct?'A 已帶電，B 為中性；兩球等大，置於絕緣支架。':'A 已帶電，B 為中性；兩物體沒有接觸。',false);
+  if(fr||ct){
+   add('靠近並接觸','先讓兩物體接觸；此步只呈現接觸準備，下一步慢動作顯示電子轉移。',true);
+   let ids,from,to;
+   if(fr||sign>0){ids=b.slice(0,4);b=b.filter(x=>!ids.includes(x));a=a.concat(ids);from='B';to='A'}
+   else{ids=a.slice(-4);a=a.filter(x=>!ids.includes(x));b=b.concat(ids);from='A';to='B'}
+   add(fr?'摩擦：電子逐顆轉移':'接觸：電子逐顆轉移',fr?'摩擦使毛皮表面的電子轉移至塑膠棒；正電荷不跨物體移動。':(from==='A'?'電子由 A 流向 B，傳統電流方向由 B 指向 A。':'電子由 B 流向 A，傳統電流方向由 A 指向 B。')+' 電荷重新分配後停止流動。',true,0,false,ids,from,to);
+   add('分開：觀察最終電荷',fr?'A 得到 4 個電子而帶負電；B 失去 4 個電子而帶正電。':'兩個等大金屬球分開後帶等量同種電荷。',false);
+  }else{
+   add('靠近：靜電感應',ins?'絕緣體中的電子只能在原位置附近微小偏移，形成局部極化。':sign<0?'負電棒排斥 B 內的電子，使電子向右移動；靠近棒的一端呈正電。':'正電棒吸引 B 內的電子，使電子向左移動；靠近棒的一端呈負電。',true,-sign);
+   if(st)add('移開：恢復原分布','沒有接觸、沒有接地，B 的電子總數始終不變，淨電荷仍為 0。',false);
+   else{
+    let ids,from,to;
+    if(sign<0){ids=b.slice(-4);b=b.filter(x=>!ids.includes(x));g=g.concat(ids);from='B';to='G'}
+    else{ids=g.slice();g=[];b=b.concat(ids);from='G';to='B'}
+    add('接地：電子沿導線移動',sign<0?'負電棒排斥電子：電子由金屬球流向大地；傳統電流方向由大地指向金屬球。':'正電棒吸引電子：電子由大地流入金屬球；傳統電流方向由金屬球指向大地。',true,-sign,true,ids,from,to);
+    add('先斷開接地線','帶電棒仍在原處，先移除接地線，金屬球保留已獲得的淨電荷。',true,-sign);
+    add('再移開帶電棒','金屬球內的電荷重新分布，最後帶與帶電棒相反的淨電荷。',false);
+   }
+  }
+  return {states,initialG,mode,sign,ins};
+ }
+ function positions(model,state){
+  const [ax,bx]=nearCenters(model.mode,state.near),map={};
+  for(const [owner,ids,cx,pol,ins] of [['A',state.a,ax,0,false],['B',state.b,bx,state.pol,model.ins]]){
+   const ss=slots(ids.length,pol,ins);
+   ids.forEach((id,i)=>map[id]={owner,x:cx+ss[i][0],y:220+ss[i][1]});
+  }
+  state.g.forEach((id,i)=>map[id]={owner:'G',x:800+i*28,y:405});
+  return {map,ax,bx};
+ }
+ function frame(model,step,p){
+  const cur=model.states[step],prev=model.states[Math.max(0,step-1)],a=positions(model,prev),b=positions(model,cur),ax=mix(a.ax,b.ax,p),bx=mix(a.bx,b.bx,p),rub=model.mode===0&&cur.transfer.length?Math.sin(p*Math.PI*8)*12:0;
+  const moving=cur.transfer,wire=cur.wire,counts={A:0,B:0,G:0,W:0},particles=[];
+  const path=(points,t)=>{for(let i=1;i<points.length;i++)if(t<=points[i][0]){const u=(t-points[i-1][0])/(points[i][0]-points[i-1][0]);return [mix(points[i-1][1],points[i][1],u),mix(points[i-1][2],points[i][2],u)]}return points.at(-1).slice(1)};
+  for(const id of Object.keys(a.map)){
+   const f=a.map[id],z=b.map[id];let x,y,owner=f.owner,active=false;const j=moving.indexOf(id);
+   if(j>=0){const t=clamp(p*moving.length-j);active=t>0&&t<1;
+    if(cur.from==='G'||cur.to==='G'){
+     const out=cur.from==='B',pts=out?[[0,f.x,f.y],[.22,bx+110,220],[.48,870,220],[.78,870,385],[1,z.x,z.y]]:[[0,f.x,f.y],[.22,870,385],[.52,870,220],[.78,bx+110,220],[1,z.x,z.y]];
+     [x,y]=path(pts,t);owner=t<.22?f.owner:t<.78?'W':z.owner;
+    }else{
+     const yy=model.mode===0?185+j*23:220;
+     [x,y]=path([[0,f.x,f.y+(f.owner==='A'?rub:0)],[.5,480,yy],[1,z.x,z.y+(z.owner==='A'?rub:0)]],t);owner=t<.5?f.owner:z.owner;
+    }
+   }else{
+    x=mix(f.x,z.x,p);y=mix(f.y,z.y,p)+(owner==='A'?rub:0);
+   }
+   counts[owner]++;particles.push({id,x,y,owner,active});
+  }
+  const qa=12-counts.A,qb=12-counts.B,qg=model.initialG-counts.G,qw=-counts.W;
+  return {ax,bx,rub,particles,counts,qa,qb,qg,qw,total:qa+qb+qg+qw,wire,cur,prev};
+ }
+ return {build,frame};
+});</script></body></html>
