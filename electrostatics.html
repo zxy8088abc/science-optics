@@ -9,9 +9,9 @@ $('tabs').innerHTML=names.map((n,i)=>'<button data-i="'+i+'">'+n+'</button>').jo
 function next(){if(playing||step>=stages[mode].length-1)return;step++;p=0;playing=true;paused=false;wait=0;draw()}
 $('next').onclick=()=>{auto=false;next()};$('auto').onclick=()=>{if(step===stages[mode].length-1)reset();auto=true;paused=false;next()};$('reset').onclick=reset;$('pause').onclick=()=>{paused=!paused;draw()};
 function draw(){const sign=+$('sign').value,ins=mode===1&&$('material').value==='plastic',fr=mode===0,contact=mode===3,ind=mode===2,near=step===1?p:step===0?0:(mode===1&&step===2||ind&&step===4||contact&&step===2||fr&&step===2)?1-p:1;
-let ax=190+near*(contact||fr?105:55),bx=550-near*(contact||fr?65:0);if(fr&&step===1)ax+=Math.sin(p*8*Math.PI)*8;
-let qa=fr?-(step===0?0:step===1?4*p:4):contact?sign*(8-(step===0?0:step===1?4*p:4)):sign*4;
-let qb=fr?-qa:contact?sign*(step===0?0:step===1?4*p:4):ind?-sign*(step<2?0:step===2?4*p:4):0;
+let ax=190+near*(contact?95:fr?90:55),bx=550-near*(contact?65:fr?65:0);if(fr&&step===1)ax+=Math.sin(p*8*Math.PI)*2;
+let qa=fr?-(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4):contact?sign*(8-(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4)):sign*4;
+let qb=fr?-qa:contact?sign*(step===0?0:step===1?4*Math.max(0,(p-.55)/.45):4):ind?-sign*(step<2?0:step===2?4*p:4):0;
 let pol=(mode===1||ind)?(step===1?p:step===0?0:mode===1&&step===2||ind&&step===4?1-p:1):0;
 let s='<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#803bb2"/></marker></defs>';
 const txt=(x,y,t,c='#18334e',size=19)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-size="'+size+'">'+t+'</text>';
@@ -19,10 +19,10 @@ const dot=(x,y,positive)=>'<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(positiv
 const arrow=(x,y,X,Y)=>'<path d="M'+x+' '+y+' L'+X+' '+Y+'" stroke="#803bb2" stroke-width="3" fill="none" marker-end="url(#arr)"/>';
 function body(cx,label,type,q,isB){const metal=type==='導體',rod=!isB&&!contact,cy=190;s+=rod?'<rect x="'+(cx-105)+'" y="112" width="210" height="156" rx="26" fill="#f8e6c6" stroke="#a78049" stroke-width="2"/>':'<circle cx="'+cx+'" cy="190" r="100" fill="'+(metal?'#dce6ed':'#f8e6c6')+'" stroke="#7895ac" stroke-width="2"/>';s+=txt(cx,45,label)+txt(cx,73,type,metal?'#17628a':'#a26516',17);
 const n=12, electrons=n-Math.round(q);for(let j=0;j<n;j++){const col=j%4,row=Math.floor(j/4);s+=dot(cx-57+col*38,135+row*45,true)}
-for(let j=0;j<electrons;j++){const col=j%4,row=Math.floor(j/4),baseX=cx-43+col*29,baseY=154+row*30;let X=baseX;if(isB&&pol){if(ins)X+=sign*pol* -5;else X+=-sign*pol* (j%2?35:27)}if(isB&&!ins&&ind&&step>=2)X=baseX-sign*pol*18;X=Math.max(cx-78,Math.min(cx+78,X));s+=dot(X,Math.min(254,baseY),false)}
+for(let j=0;j<electrons;j++){const col=j%4,row=Math.floor(j/4),baseX=cx-43+col*29,baseY=154+row*30;let X=baseX;if(isB&&pol){if(ins)X+=-sign*pol*5;else X+=-sign*pol*(j%2?35:27)}if(isB&&!ins&&ind&&step>=2)X=baseX-sign*pol*18;X=Math.max(cx-78,Math.min(cx+78,X));s+=dot(X,Math.min(254,baseY),false)}
 s+=txt(cx,315,'淨電荷：'+(Math.round(q)>0?'+':'')+Math.round(q)+' 單位','#18334e',18)}
 body(ax,fr?'A 塑膠棒':contact?'A 金屬球':'A 帶電塑膠棒',contact?'導體':'絕緣體',qa,false);body(bx,fr?'B 毛皮':ins?'B 塑膠球':'B 金屬球',fr||ins?'絕緣體':'導體',qb,true);
-if((fr||contact)&&step===1){const right=contact&&sign<0,from=right?ax+105:bx-100,to=right?bx-100:ax+105;s+=arrow(from,95,to,95)+dot(from+(to-from)*p,95,false)+txt((ax+bx)/2,89,'電子轉移','#803bb2',15)}
+if((fr||contact)&&step===1&&p>.55){const right=contact&&sign<0,from=right?ax:bx,to=right?bx:ax;s+=arrow(from,95,to,95)+dot(from+(to-from)*Math.max(0,(p-.55)/.45),95,false)+txt((ax+bx)/2,89,'電子轉移','#803bb2',15)}
 if((mode===1||ind)&&step===1){const d=-sign;s+=arrow(bx-d*45,290,bx+d*45,290)+txt(bx,337,ins?'局部極化':'電子在物體內移動','#803bb2',15)}
 if(ind&&step===2){s+='<path d="M'+bx+' 290 V365 H720 V380 M700 380 H740 M707 387 H733 M714 394 H726" stroke="#526b7e" stroke-width="3" fill="none"/>';const out=sign<0;s+=arrow(out?bx+10:710,355,out?710:bx+10,355)+dot(out?bx+10+(700-bx)*p:710-(700-bx)*p,355,false)+txt(665,340,'接地線','#526b7e',15)}
 $('scene').innerHTML=s;$('stage').textContent=(step+1)+'／'+stages[mode].length+'　'+stages[mode][step];$('qa').textContent=(Math.round(qa)>0?'+':'')+Math.round(qa);$('qb').textContent=(Math.round(qb)>0?'+':'')+Math.round(qb);
